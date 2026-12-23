@@ -5,8 +5,8 @@
 -- this migration must not fail when those objects already exist. The new
 -- objects for this feature are the Program, Admin and Setting tables.
 --
--- Note: a brand-new database should be initialised with `prisma db push`
--- (the baseline migration does not yet include `Workout`/`sex`).
+-- A brand-new database gets `User.sex` from the baseline migration and
+-- `Workout` from this one, so `prisma migrate deploy` is all it needs.
 
 -- CreateTable
 CREATE TABLE IF NOT EXISTS "Workout" (
