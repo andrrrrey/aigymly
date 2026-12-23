@@ -24,7 +24,9 @@ interface Props {
 }
 
 export function ExercisePicker({ open, onClose, onPick }: Props) {
-  const { customExercises, addCustomExercise, workouts } = useApp();
+  const customExercises = useApp((s) => s.customExercises);
+  const addCustomExercise = useApp((s) => s.addCustomExercise);
+  const workouts = useApp((s) => s.workouts);
   const gender = useGender();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<string>('Все');

@@ -2,27 +2,31 @@
 
 import { useEffect } from 'react';
 
-// The app no longer uses a service worker. This component actively tears down
-// any worker/cache left over from older builds so that clients which cached a
-// stale bundle (and kept hitting dead Server Action endpoints) recover onto
-// the current /api-based build.
+// Emergency switch: build with NEXT_PUBLIC_DISABLE_SW=1 to remove the worker
+// and its caches from every phone on its next launch.
+const DISABLED = process.env.NEXT_PUBLIC_DISABLE_SW === '1';
+
+async function removeWorker() {
+  const regs = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(regs.map((r) => r.unregister()));
+  const keys = await caches.keys();
+  await Promise.all(keys.map((k) => caches.delete(k)));
+}
+
+async function startWorker() {
+  await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const reg = await navigator.serviceWorker.ready;
+  // Refresh the offline copy of the main screens after each launch.
+  reg.active?.postMessage({ type: 'WARM' });
+}
+
 export function ServiceWorkerRegister() {
   useEffect(() => {
-    if (typeof navigator === 'undefined') return;
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .getRegistrations()
-        .then((regs) => regs.forEach((r) => r.unregister()))
-        .catch(() => {});
-    }
-
-    if ('caches' in window) {
-      caches
-        .keys()
-        .then((keys) => keys.forEach((k) => caches.delete(k)))
-        .catch(() => {});
-    }
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    const run = () => (DISABLED ? removeWorker() : startWorker()).catch(() => {});
+    // Don't compete with the first data requests.
+    const timer = setTimeout(run, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   return null;

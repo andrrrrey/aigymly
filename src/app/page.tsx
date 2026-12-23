@@ -1,22 +1,51 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { Plus, X } from 'lucide-react';
 import { Calendar } from '@/components/Calendar';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { BottomNav } from '@/components/BottomNav';
-import { useApp } from '@/store/app';
+import { LoadError, WorkoutListSkeleton } from '@/components/LoadState';
+import { RECENT_DAYS, useApp } from '@/store/app';
 import { useAuth } from '@/store/auth';
 import { AuthSheet } from '@/components/auth/AuthSheet';
 import { useToday } from '@/hooks/useToday';
+import { useMounted } from '@/hooks/useMounted';
 
+// Groups shown when everything planned is already in the past, and how many
+// more each tap on "earlier" reveals.
+const HISTORY_STEP = 10;
+
+// The page is prerendered at build time, but its content depends on today's date
+// and on data stored on the phone. Until it is mounted, show a neutral shell:
+// it is identical on server and client, so React does not have to discard it.
 export default function HomePage() {
+  const mounted = useMounted();
+  if (mounted) return <Agenda />;
+  return (
+    <>
+      <header className="shrink-0 bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="h-[139px]" />
+      </header>
+      <main className="flex-1 overflow-hidden border-t border-ink-100 bg-white">
+        <WorkoutListSkeleton />
+      </main>
+      <BottomNav />
+    </>
+  );
+}
+
+function Agenda() {
   const router = useRouter();
-  const { workouts, selectedDate, setSelectedDate } = useApp();
-  const user = useAuth((s) => s.user);
+  const workouts = useApp((s) => s.workouts);
+  const workoutsStatus = useApp((s) => s.workoutsStatus);
+  const historyReady = useApp((s) => s.historyReady);
+  const loadWorkouts = useApp((s) => s.loadWorkouts);
+  const setSelectedDate = useApp((s) => s.setSelectedDate);
+  const isGuest = useAuth((s) => s.status === 'guest');
   const [authOpen, setAuthOpen] = useState(false);
   // When set, the list is filtered to a single tapped date; otherwise it shows
   // the upcoming agenda (today and future).
@@ -25,6 +54,7 @@ export default function HomePage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollingToDate = useRef(false);
   const didInitialScroll = useRef(false);
+  const [extraPast, setExtraPast] = useState(0);
 
   const today = useToday();
   const todayStr = format(today, 'yyyy-MM-dd');
@@ -45,12 +75,33 @@ export default function HomePage() {
     return Array.from(groups.entries());
   }, [workouts]);
 
-  // What the list renders: a single tapped date, or the full agenda (past +
-  // future) so the user can scroll up into history and down into the future.
+  // The agenda starts a month back; older days are revealed on request, so a
+  // long history doesn't have to be rendered on every launch.
+  const firstShown = useMemo(() => {
+    const from = format(subDays(parseISO(todayStr), RECENT_DAYS), 'yyyy-MM-dd');
+    const recent = groupedWorkouts.findIndex(([d]) => d >= from);
+    const start = recent >= 0 ? recent : groupedWorkouts.length - HISTORY_STEP;
+    return Math.max(0, start - extraPast);
+  }, [groupedWorkouts, todayStr, extraPast]);
+
+  // What the list renders: a single tapped date, or the agenda (past + future).
   const displayedGroups = useMemo(() => {
     if (filterDate) return groupedWorkouts.filter(([d]) => d === filterDate);
-    return groupedWorkouts;
-  }, [groupedWorkouts, filterDate]);
+    return groupedWorkouts.slice(firstShown);
+  }, [groupedWorkouts, filterDate, firstShown]);
+
+  // Keep the content under the finger in place when older days appear above it.
+  const heightBefore = useRef<number | null>(null);
+  const showEarlier = () => {
+    heightBefore.current = scrollRef.current?.scrollHeight ?? null;
+    setExtraPast((n) => n + HISTORY_STEP);
+  };
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || heightBefore.current === null) return;
+    el.scrollTop += el.scrollHeight - heightBefore.current;
+    heightBefore.current = null;
+  }, [extraPast]);
 
   // IntersectionObserver: when a date section enters the viewport, update
   // selectedDate so the calendar week strip follows the scroll position
@@ -119,11 +170,11 @@ export default function HomePage() {
   };
 
   const handleCreate = () => {
-    if (!user) {
+    if (isGuest) {
       setAuthOpen(true);
       return;
     }
-    router.push(`/workout/new?date=${selectedDate}`);
+    router.push(`/workout/new?date=${useApp.getState().selectedDate}`);
   };
 
   return (
@@ -137,7 +188,7 @@ export default function HomePage() {
 
       <main
         ref={scrollRef}
-        className="no-scrollbar scroll-smooth-momentum relative flex-1 overflow-y-auto bg-white"
+        className="no-scrollbar scroll-smooth-momentum relative flex-1 overflow-y-auto bg-white [overflow-anchor:none]"
       >
         <div className="border-t border-ink-100" />
         {filterDate && (
@@ -158,7 +209,19 @@ export default function HomePage() {
           </div>
         )}
         <div className="space-y-5 px-5 pb-28 pt-5">
-          {displayedGroups.length === 0 ? (
+          {!filterDate && firstShown > 0 && (
+            <button
+              onClick={showEarlier}
+              className="tappable w-full rounded-full bg-ink-100 py-2.5 text-[13px] font-semibold text-ink-700"
+            >
+              Показать более ранние
+            </button>
+          )}
+          {displayedGroups.length === 0 && workoutsStatus === 'error' && !historyReady ? (
+            <LoadError onRetry={() => void loadWorkouts()} />
+          ) : displayedGroups.length === 0 && !historyReady ? (
+            <WorkoutListSkeleton inset={false} />
+          ) : displayedGroups.length === 0 ? (
             <EmptyState
               onCreate={handleCreate}
               title={filterDate ? 'На этот день пусто' : 'Тренировок пока нет'}

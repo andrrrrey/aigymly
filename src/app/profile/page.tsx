@@ -124,6 +124,10 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleLogout() {
+    if (!(await logout())) alert('Не удалось выйти: нет связи с сервером. Попробуйте ещё раз.');
+  }
+
   const avatarLetter = user?.email?.[0]?.toUpperCase() ?? 'Г';
 
   return (
@@ -272,7 +276,7 @@ export default function ProfilePage() {
                 </div>
               )}
               <button
-                onClick={() => logout()}
+                onClick={handleLogout}
                 className="tappable flex w-full items-center justify-center gap-2 rounded-full border border-ink-200 py-3 text-[15px] font-semibold text-ink-700 transition-colors hover:bg-ink-50"
               >
                 <LogOut size={18} />

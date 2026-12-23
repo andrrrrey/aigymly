@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useEffect, useState } from 'react';
 import { TelegramIcon, PinterestIcon } from '@/components/icons/SocialIcons';
 
@@ -14,7 +15,7 @@ export function SocialLinksBar() {
   const [social, setSocial] = useState<Social | null>(null);
 
   useEffect(() => {
-    fetch('/api/social-links')
+    apiFetch('/api/social-links')
       .then((r) => (r.ok ? r.json() : null))
       .then((data: Social | null) => setSocial(data))
       .catch(() => {});

@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { Sparkles, ChevronRight, Dumbbell, Lock, Plus, PenLine } from 'lucide-react';
 import { BottomNav } from '@/components/BottomNav';
+import { LoadError } from '@/components/LoadState';
+import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { useAuth } from '@/store/auth';
 
 interface ProgramSummary {
@@ -21,30 +22,9 @@ interface ProgramSummary {
 
 export default function ProgramsPage() {
   const user = useAuth((s) => s.user);
-  const [programs, setPrograms] = useState<ProgramSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    if (!user) {
-      setPrograms([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    fetch('/api/programs')
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data: ProgramSummary[]) => {
-        if (active) setPrograms(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user]);
+  const isGuest = useAuth((s) => s.status === 'guest');
+  const { data, status, reload } = useCachedQuery<ProgramSummary[]>('/api/programs');
+  const programs = data ?? [];
 
   return (
     <>
@@ -61,7 +41,7 @@ export default function ProgramsPage() {
 
       <main className="no-scrollbar flex-1 overflow-y-auto bg-white px-5 pb-24 pt-2">
         <Link
-          href={user ? '/programs/new' : '/profile'}
+          href={isGuest ? '/profile' : '/programs/new'}
           className="tappable mb-3 flex items-center gap-4 rounded-3xl border border-brand/20 bg-brand/5 p-5"
         >
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-white">
@@ -109,12 +89,14 @@ export default function ProgramsPage() {
           </h2>
         </div>
 
-        {loading ? (
+        {!isGuest && !data && status === 'error' ? (
+          <LoadError onRetry={reload} />
+        ) : !isGuest && !data ? (
           <div className="mt-8 text-center text-[13px] text-ink-400">Загрузка…</div>
         ) : programs.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-ink-200 p-5 text-center">
             <p className="text-[13px] text-ink-500">
-              {user
+              {!isGuest
                 ? 'Пока нет программ. Создай программу самостоятельно или доверь её AI.'
                 : 'Войди в аккаунт, чтобы создавать и хранить программы.'}
             </p>

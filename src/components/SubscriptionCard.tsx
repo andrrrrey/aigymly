@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
@@ -21,7 +22,7 @@ export function SubscriptionCard() {
   const [saving, setSaving] = useState(false);
 
   const load = () => {
-    fetch('/api/subscription', { cache: 'no-store' })
+    apiFetch('/api/subscription', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: SubStatus | null) => setSub(data))
       .catch(() => {})

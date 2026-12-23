@@ -1,7 +1,25 @@
 import { NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { getSession, renewSessionIfNeeded } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { getEntitlement } from '@/lib/entitlements'
+
+// Profile without the avatar image itself: that can weigh over a megabyte and
+// would delay every launch. The client gets a versioned, cacheable URL instead.
+async function loadProfile(userId: string) {
+  const [user, withAvatar] = await Promise.all([
+    db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, emailVerified: true, sex: true, units: true, updatedAt: true },
+    }),
+    db.user.count({ where: { id: userId, avatarUrl: { not: null } } }),
+  ])
+  if (!user) return null
+  const { updatedAt, ...profile } = user
+  return {
+    ...profile,
+    avatarUrl: withAvatar ? `/api/auth/avatar?u=${user.id}&v=${updatedAt.getTime()}` : null,
+  }
+}
 
 export async function GET() {
   const session = await getSession()
@@ -9,18 +27,18 @@ export async function GET() {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   }
 
-  const user = await db.user.findUnique({
-    where: { id: session.sub },
-    select: { email: true, emailVerified: true, sex: true, avatarUrl: true, units: true },
-  })
+  const [user, ent] = await Promise.all([loadProfile(session.sub), getEntitlement(session.sub)])
 
   if (!user) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   }
 
-  const ent = await getEntitlement(session.sub)
+  await renewSessionIfNeeded(session)
 
-  return NextResponse.json({ ...user, isPro: ent.isPro })
+  return NextResponse.json(
+    { ...user, isPro: ent.isPro },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  )
 }
 
 export async function PATCH(req: Request) {
@@ -52,15 +70,15 @@ export async function PATCH(req: Request) {
     }
   }
 
-  const user = await db.user.update({
+  await db.user.update({
     where: { id: session.sub },
     data: {
       ...(sex !== undefined && { sex }),
       ...(units !== undefined && { units }),
       ...(avatarUrl !== undefined && { avatarUrl }),
     },
-    select: { email: true, emailVerified: true, sex: true, avatarUrl: true, units: true },
+    select: { id: true },
   })
 
-  return NextResponse.json(user)
+  return NextResponse.json(await loadProfile(session.sub))
 }
