@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import Link from 'next/link';
 import { Copy } from 'lucide-react';
 import { EmojiFace } from './EmojiFace';
@@ -8,8 +9,8 @@ import type { Workout } from '@/types';
 import { useApp } from '@/store/app';
 import { uid } from '@/lib/utils';
 
-export function WorkoutCard({ workout }: { workout: Workout }) {
-  const { addWorkout } = useApp();
+export const WorkoutCard = memo(function WorkoutCard({ workout }: { workout: Workout }) {
+  const addWorkout = useApp((s) => s.addWorkout);
 
   const handleDuplicate = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -68,4 +69,4 @@ export function WorkoutCard({ workout }: { workout: Workout }) {
       </div>
     </Link>
   );
-}
+});

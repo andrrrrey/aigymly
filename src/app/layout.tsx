@@ -1,17 +1,26 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import './globals.css';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { AuthProvider } from '@/components/AuthProvider';
 import { YandexMetrika } from '@/components/YandexMetrika';
 import { DebugOverlay } from '@/components/DebugOverlay';
+import { SyncStatus } from '@/components/SyncStatus';
+
+const geist = localFont({
+  src: './fonts/Geist-Variable.woff2',
+  weight: '100 900',
+  variable: '--font-geist',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Ai Gymly — умный фитнес планер',
   description: 'Помогаем не слиться на пути к цели',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/img/logo.jpg',
-    apple: '/img/logo.jpg',
+    icon: '/icons/icon-192.png',
+    apple: '/icons/apple-touch-icon.png',
   },
   openGraph: {
     title: 'Ai Gymly — умный фитнес планер',
@@ -39,7 +48,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" className={geist.variable}>
       <head>
         {/* Inline crash catcher. Lives in the static HTML (not the JS bundle),
             so it runs even if the app bundle throws on parse/exec/hydration —
@@ -57,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto flex h-[100dvh] max-w-[440px] flex-col bg-white overflow-hidden">
             {children}
           </div>
+          <SyncStatus />
         </AuthProvider>
         <ServiceWorkerRegister />
         <YandexMetrika />

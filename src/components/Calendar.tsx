@@ -43,7 +43,9 @@ export function Calendar({
   onDayTap?: (date: string) => void;
   highlightDate?: string | null;
 } = {}) {
-  const { selectedDate, setSelectedDate, workouts } = useApp();
+  const selectedDate = useApp((s) => s.selectedDate);
+  const setSelectedDate = useApp((s) => s.setSelectedDate);
+  const workouts = useApp((s) => s.workouts);
   const selected = parseISO(selectedDate);
   // Light-blue highlight is shown only for an explicitly tapped date, not while
   // the list scrolls (which still moves `selected`/the visible week).

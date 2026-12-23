@@ -9,6 +9,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { useApp } from '@/store/app';
 import { useAuth } from '@/store/auth';
 import { useToday } from '@/hooks/useToday';
+import { useMounted } from '@/hooks/useMounted';
+import { WorkoutsLoading } from '@/components/LoadState';
 import { computeExerciseStats } from '@/lib/exerciseStats';
 import {
   computeMonthReportInput,
@@ -31,7 +33,29 @@ import { LastWorkoutBlock } from '@/components/stats/LastWorkoutBlock';
 import { AiSummaryBlock } from '@/components/stats/AiSummaryBlock';
 
 export default function StatsPage() {
-  const { workouts } = useApp();
+  const mounted = useMounted();
+  const historyReady = useApp((s) => s.historyReady);
+  // Totals (and the AI summary built from them) need the complete history.
+  if (mounted && historyReady) return <Stats />;
+  return (
+    <>
+      <header className="shrink-0 bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="px-5 pb-3 pt-3">
+          <h1 className="font-display text-[28px] font-semibold tracking-tight text-ink-900">
+            Статистика
+          </h1>
+        </div>
+      </header>
+      <main className="flex-1 overflow-hidden bg-white">
+        <WorkoutsLoading />
+      </main>
+      <BottomNav />
+    </>
+  );
+}
+
+function Stats() {
+  const workouts = useApp((s) => s.workouts);
   const isPro = useAuth((s) => !!s.user?.isPro);
   const today = useToday();
   const thisMonth = currentMonthKey(today);

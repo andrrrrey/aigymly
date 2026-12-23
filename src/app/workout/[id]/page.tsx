@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Calendar as CalendarIcon, Bell } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { useApp } from '@/store/app';
+import { useMounted } from '@/hooks/useMounted';
+import { WorkoutsLoading } from '@/components/LoadState';
 import { uid, EMOJI_BG, MARKER_HEX } from '@/lib/utils';
 import type { Exercise, MarkerColor, WorkoutEmoji } from '@/types';
 import { ExerciseRow } from '@/components/ExerciseRow';
@@ -45,20 +47,36 @@ const NOTIFY_OPTIONS = [
   { label: 'За 2 часа', value: 120 },
 ];
 
+// Offline, the service worker answers /workout/<id> with the stored /workout/new
+// page. So the id is read from the address, not from the route params baked into
+// the HTML, and nothing is rendered before mount.
 export default function WorkoutPage() {
+  const mounted = useMounted();
+  return mounted ? <WorkoutEditor /> : <main className="flex-1 bg-white" />;
+}
+
+function WorkoutEditor() {
   const router = useRouter();
-  const params = useParams<{ id: string }>();
+  const pathname = usePathname();
+  // Fixed for the lifetime of the screen: the path changes before it unmounts.
+  const [routeId] = useState(() => decodeURIComponent(pathname.split('/')[2] ?? 'new'));
   const searchParams = useSearchParams();
-  const { workouts, addWorkout, updateWorkout, deleteWorkout, addExercise, reorderExercises } = useApp();
+  const workouts = useApp((s) => s.workouts);
+  const addWorkout = useApp((s) => s.addWorkout);
+  const updateWorkout = useApp((s) => s.updateWorkout);
+  const deleteWorkout = useApp((s) => s.deleteWorkout);
+  const addExercise = useApp((s) => s.addExercise);
+  const reorderExercises = useApp((s) => s.reorderExercises);
+  const historyReady = useApp((s) => s.historyReady);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   );
 
-  const isNew = params.id === 'new';
-  const initialDate = searchParams.get('date') ?? new Date().toISOString().slice(0, 10);
+  const isNew = routeId === 'new';
+  const initialDate = searchParams.get('date') ?? format(new Date(), 'yyyy-MM-dd');
 
-  const [workoutId, setWorkoutId] = useState<string | null>(isNew ? null : params.id);
+  const [workoutId, setWorkoutId] = useState<string | null>(isNew ? null : routeId);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState('19:00');
@@ -74,9 +92,12 @@ export default function WorkoutPage() {
     [workouts, workoutId]
   );
 
-  // Load existing workout
+  // Fill the form once per workout. The list also changes after a background
+  // refresh or an added exercise, which must not undo what is being typed.
+  const filledFor = useRef<string | null>(null);
   useEffect(() => {
-    if (workout) {
+    if (workout && filledFor.current !== workout.id) {
+      filledFor.current = workout.id;
       setTitle(workout.title);
       setDate(workout.date);
       setTime(workout.startTime);
@@ -99,6 +120,7 @@ export default function WorkoutPage() {
       exercises: [],
       notifyMinutesBefore: notify,
     });
+    filledFor.current = id;
     setWorkoutId(id);
     return id;
   };
@@ -133,6 +155,28 @@ export default function WorkoutPage() {
   };
 
   const exercises = workout?.exercises ?? [];
+
+  if (workoutId && !workout) {
+    return (
+      <main
+        className="flex-1 overflow-hidden bg-white"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <button
+          onClick={() => router.push('/')}
+          className="tappable ml-3 mt-3 grid h-9 w-9 place-items-center rounded-full text-ink-900"
+          aria-label="К календарю"
+        >
+          <ChevronLeft size={22} />
+        </button>
+        {historyReady ? (
+          <p className="px-8 pt-16 text-center text-[14px] text-ink-500">Тренировка не найдена</p>
+        ) : (
+          <WorkoutsLoading />
+        )}
+      </main>
+    );
+  }
 
   return (
     <>

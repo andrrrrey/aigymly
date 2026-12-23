@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -64,7 +65,7 @@ export function ProgramBuilder({ programId }: { programId?: string }) {
   useEffect(() => {
     if (!programId) return;
     let active = true;
-    fetch(`/api/programs/${programId}`)
+    apiFetch(`/api/programs/${programId}`)
       .then(async (res) => {
         if (!res.ok) throw new Error('LOAD_FAILED');
         return res.json() as Promise<Program>;

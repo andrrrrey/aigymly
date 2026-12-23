@@ -6,13 +6,16 @@ import { ChevronLeft } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { useApp } from '@/store/app';
+import { WorkoutsLoading } from '@/components/LoadState';
 import { computeExerciseStatByName } from '@/lib/exerciseStats';
 
 export default function ExerciseStatsPage() {
   const router = useRouter();
   const params = useParams<{ name: string }>();
   const name = decodeURIComponent(params.name);
-  const { workouts } = useApp();
+  const workouts = useApp((s) => s.workouts);
+
+  const historyReady = useApp((s) => s.historyReady);
 
   const stat = useMemo(
     () => computeExerciseStatByName(workouts, name),
@@ -41,7 +44,9 @@ export default function ExerciseStatsPage() {
 
       <main className="no-scrollbar scroll-smooth-momentum flex-1 overflow-y-auto bg-white">
         <div className="px-5 pb-24 pt-5">
-          {!stat || stat.days.length === 0 ? (
+          {!historyReady ? (
+            <WorkoutsLoading inset={false} />
+          ) : !stat || stat.days.length === 0 ? (
             <p className="py-16 text-center text-[14px] text-ink-400">
               Пока нет выполненных подходов. Отметьте подход галочкой, чтобы он
               попал в статистику.

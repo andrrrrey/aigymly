@@ -23,7 +23,10 @@ const SWIPE_OPEN_X = -88;
 export function ExerciseRow({ workoutId, exercise, dragHandleListeners, dragHandleAttributes, isDragging }: Props) {
   const [open, setOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const { addSet, updateSet, removeSet, removeExercise } = useApp();
+  const addSet = useApp((s) => s.addSet);
+  const updateSet = useApp((s) => s.updateSet);
+  const removeSet = useApp((s) => s.removeSet);
+  const removeExercise = useApp((s) => s.removeExercise);
   const router = useRouter();
   const x = useMotionValue(0);
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getSession } from '@/lib/auth'
+import { getSession, isExpectedUser } from '@/lib/auth'
 
 async function getOwnedWorkout(id: string, userId: string) {
   const workout = await db.workout.findUnique({ where: { id } })
@@ -12,6 +12,7 @@ async function getOwnedWorkout(id: string, userId: string) {
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  if (!isExpectedUser(req, session)) return NextResponse.json({ error: 'ACCOUNT_MISMATCH' }, { status: 409 })
 
   const { id } = await params
   const existing = await getOwnedWorkout(id, session.sub)
@@ -41,9 +42,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   return NextResponse.json({ id: updated.id })
 }
 
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  if (!isExpectedUser(req, session)) return NextResponse.json({ error: 'ACCOUNT_MISMATCH' }, { status: 409 })
 
   const { id } = await params
   const existing = await getOwnedWorkout(id, session.sub)

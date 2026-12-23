@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/apiFetch';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Sparkles, Check, Loader2 } from 'lucide-react';
@@ -45,8 +46,8 @@ export default function SubscribePage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch('/api/plans').then((r) => (r.ok ? r.json() : [])),
-      user ? fetch('/api/subscription').then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null),
+      apiFetch('/api/plans').then((r) => (r.ok ? r.json() : [])),
+      user ? apiFetch('/api/subscription').then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null),
     ])
       .then(([p, s]) => {
         if (!active) return;

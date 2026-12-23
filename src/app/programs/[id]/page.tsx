@@ -5,6 +5,9 @@ import { useParams, useRouter } from 'next/navigation';
 import { ChevronLeft, CalendarPlus, Check, Dumbbell, Timer, Sparkles, Trash2, Pencil, Copy, Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from '@/store/app';
+import { useAuth } from '@/store/auth';
+import { useCachedQuery } from '@/hooks/useCachedQuery';
+import { LoadError } from '@/components/LoadState';
 import { cn } from '@/lib/utils';
 import type { Program, ProgramBlock, ProgramDay } from '@/types';
 
@@ -13,9 +16,13 @@ export default function ProgramDetailPage() {
   const router = useRouter();
   const loadWorkouts = useApp((state) => state.loadWorkouts);
 
-  const [program, setProgram] = useState<Program | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const isGuest = useAuth((state) => state.status === 'guest');
+  const {
+    data: program,
+    status,
+    setData: setProgram,
+    reload,
+  } = useCachedQuery<Program>('/api/programs/' + params.id);
 
   // Date-picker sheet: dayIndex === 'all' means schedule whole program.
   const [picker, setPicker] = useState<null | { mode: 'single'; day: ProgramDay; idx: number } | { mode: 'all' }>(null);
@@ -30,28 +37,6 @@ export default function ProgramDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/programs/' + params.id)
-      .then((res) => {
-        if (res.status === 404 || res.status === 401) {
-          if (active) setNotFound(true);
-          return null;
-        }
-        return res.ok ? res.json() : null;
-      })
-      .then((data: Program | null) => {
-        if (active && data) setProgram(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [params.id]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -152,7 +137,7 @@ export default function ProgramDetailPage() {
         showToast('Не удалось добавить тренировки в календарь');
         return;
       }
-      await loadWorkouts();
+      await loadWorkouts({ force: true });
       showToast(picker.mode === 'single' ? 'Тренировка добавлена в календарь' : `Запланировано тренировок: ${data.created}`);
       setPicker(null);
     } catch {
@@ -162,7 +147,15 @@ export default function ProgramDetailPage() {
     }
   };
 
-  if (loading) {
+  if (!program && status === 'error') {
+    return (
+      <main className="flex-1 bg-white">
+        <LoadError onRetry={reload} />
+      </main>
+    );
+  }
+
+  if (!program && status === 'loading' && !isGuest) {
     return (
       <main className="grid flex-1 place-items-center bg-white text-[13px] text-ink-400">
         Загрузка…
@@ -170,7 +163,7 @@ export default function ProgramDetailPage() {
     );
   }
 
-  if (notFound || !program) {
+  if (!program) {
     return (
       <main className="grid flex-1 place-items-center bg-white px-8 text-center">
         <div>

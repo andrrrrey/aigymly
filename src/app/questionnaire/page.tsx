@@ -132,7 +132,7 @@ const NUTRITIONS: { id: Nutrition; label: string }[] = [
 
 export default function QuestionnairePage() {
   const router = useRouter();
-  const { questionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
   const user = useAuth((s) => s.user);
   const [stepIdx, setStepIdx] = useState(0);
   const [generating, setGenerating] = useState(false);
@@ -349,7 +349,8 @@ function StepHeader({ title, hint }: { title: string; hint?: string }) {
 }
 
 function ProfileStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Базовый профиль" hint="Пол, возраст, рост и вес для расчёта нагрузки" />
@@ -395,7 +396,8 @@ function ProfileStep() {
 }
 
 function GoalsStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   const goals = questionnaire.goals ?? [];
   const toggle = (id: FitnessGoal) => {
     const next = goals.includes(id) ? goals.filter((g) => g !== id) : [...goals, id];
@@ -440,7 +442,8 @@ function GoalsStep() {
 }
 
 function HealthStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader
@@ -478,7 +481,8 @@ function HealthStep() {
 }
 
 function PlaceStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Где ты тренируешься?" />
@@ -502,7 +506,8 @@ function PlaceStep() {
 }
 
 function EquipmentStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   const selected = new Set(questionnaire.equipment ?? []);
   const toggle = (id: Equipment) => {
     const next = new Set(selected);
@@ -532,7 +537,8 @@ function EquipmentStep() {
 }
 
 function FrequencyStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Сколько тренировок в неделю?" />
@@ -559,7 +565,8 @@ function FrequencyStep() {
 }
 
 function ExperienceStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Твой уровень подготовки?" hint="Это поможет подобрать правильную нагрузку" />
@@ -586,7 +593,8 @@ function ExperienceStep() {
 }
 
 function DurationStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Сколько времени на тренировку?" />
@@ -613,7 +621,8 @@ function DurationStep() {
 }
 
 function FemaleStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader
@@ -684,7 +693,8 @@ function FemaleStep() {
 }
 
 function LifestyleStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader title="Образ жизни и восстановление" hint="Опционально, но повышает точность" />
@@ -722,7 +732,8 @@ function LifestyleStep() {
 }
 
 function ExtraStep() {
-  const { questionnaire, updateQuestionnaire } = useApp();
+  const questionnaire = useApp((s) => s.questionnaire);
+  const updateQuestionnaire = useApp((s) => s.updateQuestionnaire);
   return (
     <>
       <StepHeader
@@ -741,7 +752,7 @@ function ExtraStep() {
 }
 
 function SummaryStep() {
-  const { questionnaire: q } = useApp();
+  const q = useApp((s) => s.questionnaire);
   return (
     <>
       <StepHeader title="Готово!" hint="Проверь ответы и запусти генерацию программы на 8 недель" />

@@ -51,6 +51,7 @@ model Workout {
   updatedAt           DateTime @updatedAt
 
   @@index([programId])
+  @@index([userId, date])
 }
 
 model Token {
@@ -81,6 +82,8 @@ model Program {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   workouts    Workout[]
+
+  @@index([userId, createdAt])
 }
 
 model Admin {

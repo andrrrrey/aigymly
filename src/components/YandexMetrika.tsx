@@ -1,6 +1,6 @@
 import Script from 'next/script';
 
-const YM_COUNTER_ID = 112269927;
+import { YM_COUNTER_ID } from '@/lib/metrikaId';
 
 export function YandexMetrika() {
   return (
